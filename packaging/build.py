@@ -257,7 +257,7 @@ def build(out: Path, version: str) -> Path:
     shutil.copytree(LAUNCHER / 'clinreport_desktop', target, ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copy2(HERE / 'icon.png', target / 'ui' / 'icon.png')
     shutil.copy2(HERE / 'windows' / 'clinreport.ico', target / 'ui' / 'icon.ico')
-    # Start-up patches for OpenCRAVAT 3.x on Windows; active only in processes the launcher starts.
+    # Start-up patches for OpenCRAVAT 3.x; active only in processes the launcher starts.
     shutil.copy2(LAUNCHER / 'clinreport_oc_compat.py', purelib / 'clinreport_oc_compat.py')
     (purelib / 'clinreport_oc_compat.pth').write_text('import clinreport_oc_compat\n', encoding='utf-8')
 

@@ -16,12 +16,15 @@ Patches modules right after they are imported, without editing OpenCRAVAT's file
   process's main thread — like a prefork child. (`threads` is not enough: OpenCRAVAT's install_module installs a
   SIGINT handler, which Python allows only on the main thread, so every Store install failed.) One task at a time
   per queue is fine for one desktop user.
+- cravat.gui: OpenCRAVAT 3.2.3's viewer leaves the loading indicator on screen when a result request fails.
+  Add an error handler to the viewer script served by the bundled GUI.
 """
 
 import importlib.abc
 import importlib.machinery
 import os
 import sys
+from pathlib import Path
 
 _PATCHES = {}
 
@@ -61,6 +64,33 @@ def _solo_pool(module):
         return result
 
     module.Celery.config_from_object = config_from_object
+
+
+@_patch('cravat.gui')
+def _show_result_loading_errors(module):
+    original = module.build_app_instance
+
+    def build_app_instance(is_multiuser):
+        from werkzeug.wrappers import Response
+
+        app = original(is_multiuser)
+        if is_multiuser:
+            return app
+        viewer_script = Path(module.__file__).resolve().parents[1] / 'webresult/nocache/js/main.js'
+        loading_script = Path(__file__).with_name('clinreport_desktop') / 'ui/result-loading.js'
+        script = viewer_script.read_bytes() + b'\n' + loading_script.read_bytes()
+
+        # WhiteNoise serves static files before Flask's routes see the request.
+        def serve_viewer_script(environ, start_response):
+            if (environ['PATH_INFO'] == '/result/nocache/js/main.js'
+                    and environ['REQUEST_METHOD'] in ('GET', 'HEAD')):
+                response = Response(script, mimetype='application/javascript', headers={'Cache-Control': 'no-cache'})
+                return response(environ, start_response)
+            return app(environ, start_response)
+
+        return serve_viewer_script
+
+    module.build_app_instance = build_app_instance
 
 
 class _Finder(importlib.abc.MetaPathFinder):

@@ -5,6 +5,11 @@ All notable changes to ClinReport. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Fixed
+
+- The bundled OpenCRAVAT viewer shows a retry button and the failed loading step when a result request fails,
+  replacing the indefinite spinner.
+
 ## [3.1.0] - 2026-11-06
 
 ### Added

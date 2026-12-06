@@ -6,7 +6,7 @@ settings with another OpenCRAVAT install. OpenCRAVAT also calls `oc` and `pip` b
 installs), so we provide both, generated for the bundled interpreter, on the server's PATH. Python packages
 that Store modules pull in go to data/python-packages (PIP_TARGET + PYTHONPATH), so app updates keep them.
 
-The server process runs with CLINREPORT_DESKTOP=1 (clinreport_oc_compat patches OpenCRAVAT 3.x for Windows)
+The server process runs with CLINREPORT_DESKTOP=1 (activates the bundled OpenCRAVAT compatibility patches)
 and CLINREPORT_EDITION=desktop (ClinReport without the database and CLINBIO).
 
 Another OpenCRAVAT on the computer (an "environment", see environments.py) runs as it is: its own Python, its own
