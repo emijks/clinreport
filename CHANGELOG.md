@@ -5,6 +5,12 @@ All notable changes to ClinReport. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Fixed
+
+- **TLS for Russian annotations** now reports the certificate verification reason and records the OpenCRAVAT
+  Python and CA paths. Desktop installations can add a trusted PEM bundle at `conf/annotations-ca.pem`.
+  Server deployments and CLI can set `CLINREPORT_ANNOTATIONS_CA_FILE`.
+
 ## [3.1.0] - 2026-11-06
 
 ### Added

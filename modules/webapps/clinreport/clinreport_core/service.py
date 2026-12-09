@@ -13,10 +13,14 @@ import copy
 import glob
 import io
 import json
+import logging
 import os
 import sqlite3
+import ssl
+import sys
 import threading
 import time
+import urllib.error
 import uuid
 import zipfile
 from pathlib import Path
@@ -24,8 +28,10 @@ from pathlib import Path
 from . import output
 from . import templates as tpl
 from .clinreport import DEFAULT_TEMPLATES, ClinReport
-from .database import Database, get_ru_annotations
+from .database import ANNOTATIONS_CA_FILE_ENV, Database, get_ru_annotations
 from .labels import LAYOUTS, context_to_payload_records
+
+log = logging.getLogger(__name__)
 
 DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 SETTINGS_FILENAME = 'clinreport.json'  # local mode: the user's settings
@@ -206,6 +212,30 @@ _ru_lock = threading.Lock()
 _ru_cache = {'at': 0.0, 'data': None, 'warning': None}
 
 
+def _annotation_warning(error: Exception) -> str:
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    if not isinstance(reason, ssl.SSLCertVerificationError):
+        return f'Не удалось получить аннотации на русском ({error!r}); используются аннотации OpenCRAVAT.'
+
+    paths = ssl.get_default_verify_paths()
+    details = getattr(reason, 'verify_message', str(reason))
+    diagnostics = (
+        f'Python OpenCRAVAT: {sys.executable}. '
+        f'Файл CA: {os.environ.get(paths.openssl_cafile_env, paths.openssl_cafile)}. '
+        f'Каталог CA: {os.environ.get(paths.openssl_capath_env, paths.openssl_capath)}.'
+    )
+    if cafile := os.environ.get(ANNOTATIONS_CA_FILE_ENV):
+        diagnostics += f' Дополнительный файл CA: {cafile}.'
+    log.warning('Annotation TLS verification failed (%s). %s', details, diagnostics)
+    warning = (
+        f'Не удалось проверить TLS-сертификат при загрузке аннотаций на русском '
+        f'({details}). Используются аннотации OpenCRAVAT. '
+        f'Проверьте доверенные сертификаты Python или укажите путь к доверенному PEM-файлу '
+        f'в {ANNOTATIONS_CA_FILE_ENV} и перезапустите OpenCRAVAT.'
+    )
+    return f'{warning} {diagnostics}' if edition() == 'desktop' else warning
+
+
 def ru_annotations():
     """Return (annotations or None, warning or None)."""
     with _ru_lock:
@@ -214,9 +244,7 @@ def ru_annotations():
                 _ru_cache['data'], _ru_cache['warning'] = get_ru_annotations(), None
             except Exception as e:
                 _ru_cache['data'] = None
-                _ru_cache['warning'] = (
-                    f'Не удалось получить аннотации на русском ({e!r}); используются аннотации OpenCRAVAT.'
-                )
+                _ru_cache['warning'] = _annotation_warning(e)
             _ru_cache['at'] = time.time()
         return _ru_cache['data'], _ru_cache['warning']
 

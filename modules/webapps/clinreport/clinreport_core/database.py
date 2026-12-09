@@ -9,12 +9,29 @@ from __future__ import annotations
 
 import csv
 import io
+import os
 import sqlite3
+import ssl
 import urllib.request
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 RU_ANNOTATIONS_URL = 'https://docs.google.com/spreadsheets/d/1Zj_Gw-TolcoKljqfk4eCrQ1hyhlZDs44UOZbFTVTfes'
+ANNOTATIONS_CA_FILE_ENV = 'CLINREPORT_ANNOTATIONS_CA_FILE'
 RU_ANNOTATIONS_SHEETS = {'omim': '0', 'secondary': '706494431'}
+
+
+def _open_annotations(url, timeout):
+    cafile = os.environ.get(ANNOTATIONS_CA_FILE_ENV)
+    scheme = urlsplit(url).scheme if isinstance(url, str) else url.type
+    if not cafile or scheme != 'https':
+        return urllib.request.urlopen(url, timeout=timeout)
+
+    context = ssl.create_default_context()
+    try:
+        context.load_verify_locations(cafile=cafile)
+    except OSError as exc:
+        raise OSError(f'Не удалось загрузить PEM-файл из {ANNOTATIONS_CA_FILE_ENV}: {exc}') from exc
+    return urllib.request.urlopen(url, timeout=timeout, context=context)
 
 
 def _read_sheet(url: str, timeout: int) -> dict:
@@ -23,7 +40,7 @@ def _read_sheet(url: str, timeout: int) -> dict:
     Empty cells are skipped, so a lookup falls back to the OpenCRAVAT value
     instead of returning an empty string.
     """
-    with urllib.request.urlopen(url, timeout=timeout) as response:
+    with _open_annotations(url, timeout) as response:
         text = response.read().decode('utf-8')
     rows = list(csv.reader(io.StringIO(text)))
     if not rows:
