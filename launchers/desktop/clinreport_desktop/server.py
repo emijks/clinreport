@@ -139,6 +139,13 @@ def environment_command(environment: dict, port: int) -> list:
     return command
 
 
+def _set_annotation_ca_file(env: dict):
+    name = 'CLINREPORT_ANNOTATIONS_CA_FILE'
+    cafile = paths.conf_dir() / 'annotations-ca.pem'
+    if not env.get(name) and cafile.is_file():
+        env[name] = str(cafile)
+
+
 def environment_env(environment: dict) -> dict:
     from .environments import clean_env
 
@@ -151,6 +158,7 @@ def environment_env(environment: dict) -> dict:
             'CLINREPORT_EDITION': 'desktop',
         }
     )
+    _set_annotation_ca_file(env)
     return env
 
 
@@ -276,6 +284,7 @@ def server_env(conf_path: Path) -> dict:
     weasyprint = weasyprint_exe()
     if weasyprint:  # Windows: PDFs of the HTML templates (clinreport_core/output.py, pdf_engine)
         env['CLINREPORT_WEASYPRINT'] = str(weasyprint)
+    _set_annotation_ca_file(env)
     return env
 
 

@@ -237,6 +237,13 @@ Sent with every `process` response; the page renders purely from it.
 
 ## 6. Russian annotation overrides
 
+HTTPS downloads use the trust configuration of the Python running OpenCRAVAT. Set
+`CLINREPORT_ANNOTATIONS_CA_FILE` in that process to add an administrator-provided PEM bundle to its default trust
+store for annotation downloads. This setting also works in the CLI. When the variable is unset, the desktop launcher
+uses `conf/annotations-ca.pem` in its data folder if present, for both built-in and external OpenCRAVAT.
+Certificate verification errors include the reason in the report warning. Python and OpenSSL CA paths are logged
+and also shown in the desktop warning. Restart OpenCRAVAT after changing the launcher or process settings.
+
 Public Google Sheet `1Zj_Gw-TolcoKljqfk4eCrQ1hyhlZDs44UOZbFTVTfes`, fetched as CSV (`/export?format=csv&gid=…`):
 
 | Name | gid | Index column | Columns used | Applied to |

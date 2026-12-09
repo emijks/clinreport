@@ -133,6 +133,21 @@ def test_server_env_runs_the_desktop_edition_with_user_packages(env):
     assert run_env['PIP_TARGET'] == run_env['PYTHONPATH'] == str(paths.data_dir() / 'python-packages')
 
 
+def test_desktop_passes_annotation_ca_to_both_opencravat_environments(env, monkeypatch):
+    key = 'CLINREPORT_ANNOTATIONS_CA_FILE'
+    monkeypatch.delenv(key, raising=False)
+    cafile = paths.conf_dir() / 'annotations-ca.pem'
+    cafile.parent.mkdir(parents=True)
+    cafile.touch()
+    assert server.server_env(Path('conf.yml'))[key] == str(cafile)
+    assert server.environment_env({})[key] == str(cafile)
+
+    explicit = str(env / 'managed.pem')
+    monkeypatch.setenv(key, explicit)
+    assert server.server_env(Path('conf.yml'))[key] == explicit
+    assert server.environment_env({})[key] == explicit
+
+
 def test_versions_and_module_status(env):
     server.sync_modules()
     v = server.versions()
